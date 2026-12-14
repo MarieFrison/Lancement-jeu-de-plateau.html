@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lancement – jeu de plateau</title>
+<meta name="claude:search" content="Jeu de plateau à projeter en classe, façon Monopoly, posé sur une table en bois, sur le lancement d'une boisson en magasin. Des binômes lancent un dé, avancent leur pion capsule et tirent des cartes quiz de vente, calcul de prix, commande, promo, défi oral, imprévu et crise à gérer. Le tableau des joueurs suit l'argent, les clients et la réputation jusqu'au podium final avec confettis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1033;--cream:#fbf1d8;--paper:#fff8e6;--pink:#ff2e7e;--sun:#ffd23f;
+--wood:light-dark(#74431f,#3d2414);--wood2:light-dark(#6a3b1b,#351f11);--wood3:light-dark(#7f4b26,#45291a)}
+:root[data-theme=dark]{--wood:#3d2414;--wood2:#351f11;--wood3:#45291a}
+:root[data-theme=light]{--wood:#74431f;--wood2:#6a3b1b;--wood3:#7f4b26}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100vh;color:#fff4d6;font:600 17px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(ellipse at 40% 35%,rgba(255,214,150,.22),transparent 65%),repeating-linear-gradient(92deg,var(--wood) 0 7px,var(--wood2) 7px 11px,var(--wood3) 11px 19px,var(--wood) 19px 31px,var(--wood2) 31px 34px);background-color:var(--wood)}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+.btn,button{cursor:pointer;min-height:44px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:6px 14px;font-weight:900;box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.hidden{display:none!important}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 42% 38%,rgba(255,220,160,.12),transparent 45%,rgba(0,0,0,.55) 100%);z-index:0}header,main{position:relative;z-index:1}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;padding:14px max(16px,2vw) 10px}
+.logo{display:flex;align-items:center;gap:14px}
+.logo h1{font-size:clamp(34px,3.8vw,52px);color:var(--sun);transform:rotate(-3deg);text-shadow:3px 3px 0 var(--pink),6px 6px 0 var(--ink)}
+.logo small{display:block;font-weight:900;font-size:14px;color:#fff4d6;opacity:.9;margin-top:6px}
+.badge{font-family:"Lilita One",sans-serif;font-size:22px;background:var(--ink);color:var(--sun);padding:6px 16px;border-radius:999px;border:3px solid var(--sun)}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools button{font-size:15px}
+</style>
+<header>
+  <div class="logo"><div><h1>Lancement</h1><small>Le jeu de ta boisson</small></div><span class="badge" id="roundInfo">Tour 1 / 8</span></div>
+  <div class="tools">
+    <button id="bSound" type="button">Son : oui</button>
+    <button id="bUndo" type="button">Annuler le tour</button>
+    <button id="bRules" type="button">Règles</button>
+    <button id="bEnd" type="button">Terminer</button>
+    <button id="bNew" type="button">Nouvelle partie</button>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,min(calc(100vh - 110px),62vw)) minmax(320px,1fr);gap:28px;padding:8px max(16px,2vw) 32px;align-items:start}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr)}}
+.wrap{padding:14px;background:linear-gradient(160deg,#fff8e6,#f1dfb5);border:4px solid var(--ink);border-radius:20px;box-shadow:0 0 0 5px var(--sun),0 0 0 9px var(--ink),0 14px 0 9px #2a1408,0 44px 60px rgba(0,0,0,.6);margin-top:10px;width:100%;margin-inline:auto}
+@media(max-width:1050px){.wrap{width:min(100%,calc(100vh - 110px));min-width:min(100%,340px)}}
+.board{container-type:inline-size;display:grid;grid-template:1.45fr repeat(5,1fr) 1.45fr/1.45fr repeat(5,1fr) 1.45fr;gap:2px;aspect-ratio:1;background:var(--ink);border:3px solid var(--ink);position:relative}
+.tile{--in:#fdf5e2;position:relative;display:flex;background:linear-gradient(160deg,#fffaf0,#f4e4bd);color:var(--ink);overflow:hidden}
+.s-b{flex-direction:column}.s-t{flex-direction:column-reverse}.s-l{flex-direction:row-reverse}.s-r{flex-direction:row}
+.band{flex:0 0 22%;background:linear-gradient(160deg,color-mix(in srgb,var(--tc),#fff 25%),var(--tc) 65%);border:0 solid var(--ink);box-shadow:inset 0 .3cqi 0 rgba(255,255,255,.4)}
+.s-b .band{border-bottom-width:.25cqi}.s-t .band{border-top-width:.25cqi}.s-l .band{border-left-width:.25cqi}.s-r .band{border-right-width:.25cqi}
+.tb{flex:1;display:grid;place-items:center;align-content:center;gap:.5cqi;padding:.4cqi;text-align:center}
+.tb svg{width:5.4cqi;height:5.4cqi;color:var(--tc)}
+.tb b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:1.95cqi;line-height:1}
+.coin{--in:var(--tc);background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--tc),#fff 32%),var(--tc) 72%);color:#fff}
+.coin .tb svg{width:8.5cqi;height:8.5cqi;color:#fff}
+.coin .tb b{font-size:2.7cqi;text-shadow:.2cqi .2cqi 0 var(--ink)}
+.coin .tb small{font-weight:900;font-size:1.6cqi;opacity:.95}
+.in{fill:var(--in)}.ins{stroke:var(--in);fill:none}
+.pawns{position:absolute;left:0;right:0;bottom:.5cqi;display:flex;justify-content:center;flex-wrap:wrap;gap:.2cqi;pointer-events:none}
+.cap{--s:4.9cqi;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;color:#fff;font:900 calc(var(--s)*.46)/1 Nunito,sans-serif;text-shadow:0 1px 0 rgba(0,0,0,.5);flex:none;
+background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55) 0 12%,transparent 13%),radial-gradient(circle,var(--c) 0 60%,transparent 62%),repeating-conic-gradient(var(--c) 0 10deg,color-mix(in srgb,var(--c),#000 40%) 10deg 20deg);
+box-shadow:0 calc(var(--s)*.1) calc(var(--s)*.12) rgba(0,0,0,.5)}
+.cap.now{box-shadow:0 0 0 calc(var(--s)*.12) var(--sun),0 calc(var(--s)*.18) calc(var(--s)*.2) rgba(0,0,0,.5);animation:bob .7s ease-in-out infinite alternate;z-index:2}
+@keyframes bob{to{transform:translateY(-22%)}}
+.cap.hop{animation:hop .26s ease-out}@keyframes hop{50%{transform:translateY(-75%) scale(1.25)}}
+</style>
+<main>
+ <div class="wrap">
+  <section class="board" id="board" aria-label="Plateau de jeu">
+
+<style>
+.center{grid-area:2/2/7/7;position:relative;display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;padding:3cqi;gap:1.5cqi;overflow:hidden;background:#ffc21a;box-shadow:inset 0 0 7cqi rgba(170,80,0,.5)}
+.center::before{content:"";position:absolute;left:50%;top:42%;width:150%;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(#ffd23f 0 9deg,#ffc21a 9deg 18deg);animation:spin 90s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.ctitle,.decks,.plate{position:relative;z-index:1}
+.ctitle{font-family:"Lilita One",sans-serif;font-size:8.6cqi;color:#fff;transform:rotate(-5deg);text-shadow:.5cqi .5cqi 0 var(--pink),1cqi 1cqi 0 var(--ink);margin-top:.5cqi}
+.decks{display:flex;align-items:center;justify-content:center;gap:4cqi}
+.deck{width:11cqi;aspect-ratio:5/7;border-radius:1.4cqi;background:var(--dc);border:.5cqi solid #fff;color:#fff;display:grid;place-items:center;align-content:center;gap:.6cqi;font:400 2cqi "Lilita One",sans-serif;
+box-shadow:.7cqi .7cqi 0 -.1cqi #fff,.7cqi .7cqi 0 .25cqi var(--ink),1.4cqi 1.4cqi 0 -.1cqi #fff,1.4cqi 1.4cqi 0 .25cqi var(--ink),0 0 0 .25cqi var(--ink)}
+.deck svg{width:5cqi;height:5cqi;color:#fff}
+.deck.a{transform:rotate(-9deg)}.deck.b{transform:rotate(8deg)}
+.canw{position:relative;width:13cqi}.canw .can{width:100%}
+.canw i{position:absolute;top:3cqi;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;border:.25cqi solid rgba(255,255,255,.95);background:rgba(255,255,255,.3);opacity:0;animation:fizz var(--t) ease-in var(--dl) infinite}
+@keyframes fizz{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(1.2cqi,-10cqi)}}
+.deck.deal{animation:deal .7s ease-out}@keyframes deal{40%{transform:translateY(-28%) rotate(0deg) scale(1.1)}}
+.plate{width:100%;background:var(--ink);color:var(--cream);border-radius:2.4cqi;padding:1.8cqi 2.2cqi;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:2cqi;box-shadow:0 .8cqi 0 rgba(0,0,0,.3)}
+.plate .cap{--s:7cqi}
+.plate .who{font-size:1.8cqi;font-weight:800;opacity:.8}
+.plate .team{font-family:"Lilita One",sans-serif;font-size:3.4cqi;line-height:1.05;overflow-wrap:break-word}
+.plate .drink{font-size:2.2cqi;font-weight:900;color:var(--sun);overflow-wrap:anywhere}
+.die{width:9cqi;height:9cqi;perspective:60cqi;position:relative}
+.die::after{content:"";position:absolute;left:8%;right:8%;bottom:-1.3cqi;height:1.4cqi;border-radius:50%;background:rgba(0,0,0,.5)}
+.cube{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.15,.8,.25,1.05)}
+.face{position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,#fff,#ece2cc);border-radius:1.8cqi;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:1.2cqi;box-shadow:inset 0 0 0 .25cqi #d5c8ab;backface-visibility:hidden}
+.face i{width:1.9cqi;height:1.9cqi;border-radius:50%;background:radial-gradient(circle at 35% 35%,#5a4a80,var(--ink));place-self:center}
+.f1 i{width:2.7cqi;height:2.7cqi;background:radial-gradient(circle at 35% 35%,#ff7aac,#e0156a)}
+.f1{transform:translateZ(4.5cqi)}.f6{transform:rotateY(180deg) translateZ(4.5cqi)}.f2{transform:rotateY(90deg) translateZ(4.5cqi)}.f5{transform:rotateY(-90deg) translateZ(4.5cqi)}.f3{transform:rotateX(90deg) translateZ(4.5cqi)}.f4{transform:rotateX(-90deg) translateZ(4.5cqi)}
+#bRoll:not(:disabled){animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{scale:1.07}}
+#bRoll{font-family:"Lilita One",sans-serif;font-weight:400;font-size:max(16px,2.5cqi);padding:1cqi 1.8cqi;background:var(--pink);color:#fff;border-color:#fff;box-shadow:0 .7cqi 0 #b0124f;white-space:nowrap}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-family:"Lilita One",sans-serif;font-size:5cqi;color:#fff;background:var(--tcol,var(--pink));border:.5cqi solid #fff;border-radius:999px;padding:1cqi 3cqi;white-space:nowrap;box-shadow:0 0 0 .4cqi var(--ink),0 1.2cqi 0 rgba(0,0,0,.3);opacity:0;pointer-events:none;text-shadow:.3cqi .3cqi 0 var(--ink);z-index:5}
+.toast.go{animation:pop 2.2s ease-out}
+.splash{position:absolute;left:-6%;right:-6%;top:40%;translate:0 -50%;rotate:-4deg;background:linear-gradient(180deg,#ff5a98,var(--pink) 60%);border-block:.6cqi solid var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;gap:2.4cqi;padding:1.8cqi 2cqi;opacity:0;pointer-events:none;z-index:4;box-shadow:0 1.2cqi 0 rgba(0,0,0,.25)}
+.splash .cap{--s:9cqi}
+.splash b{display:block;font:400 6.4cqi/1 "Lilita One",sans-serif;text-shadow:.4cqi .4cqi 0 var(--ink)}
+.splash em{display:block;font-style:normal;font-weight:900;font-size:2.7cqi;color:var(--sun);margin-top:.6cqi}
+.splash.go{animation:sweep 1.9s ease-in-out}
+@keyframes sweep{0%{opacity:0;transform:translateX(-70%)}16%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateX(70%)}}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-70%)}100%{opacity:0;transform:translate(-50%,-95%)}}
+</style>
+    <div class="center">
+      <div class="ctitle">Lancement</div>
+      <div class="decks">
+        <div class="deck a" id="dkC" style="--dc:#e8253b"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L23 21H1z"/><text x="12" y="18.5" text-anchor="middle" font-size="11" font-weight="900" font-family="Nunito" fill="#e8253b">!</text></svg>Crise</div>
+        <div class="canw"><i style="--x:30%;--s:1.6cqi;--t:2.6s;--dl:0s"></i><i style="--x:52%;--s:1.1cqi;--t:2.2s;--dl:.7s"></i><i style="--x:40%;--s:2cqi;--t:3s;--dl:1.3s"></i><i style="--x:62%;--s:1.3cqi;--t:2.4s;--dl:1.9s"></i><i style="--x:24%;--s:1cqi;--t:2s;--dl:2.4s"></i><svg class="can" viewBox="0 0 80 140" aria-hidden="true">
+          <ellipse cx="40" cy="135" rx="32" ry="5" fill="rgba(0,0,0,.25)"/>
+          <rect x="10" y="14" width="60" height="118" rx="10" fill="#ff2e7e"/>
+          <rect x="46" y="14" width="24" height="118" rx="10" fill="#d81b66"/>
+          <rect x="17" y="16" width="7" height="114" rx="3" fill="#ff86b5"/>
+          <ellipse cx="40" cy="14" rx="30" ry="7" fill="#d4d7df"/><ellipse cx="40" cy="14" rx="22" ry="4.5" fill="#a3a8b4"/>
+          <rect x="30" y="9.5" width="20" height="5" rx="2.5" fill="#eef0f4"/>
+          <rect x="10" y="50" width="60" height="40" fill="#1b1033"/>
+          <text x="40" y="76" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="15" fill="#ffd23f">GO !</text>
+          <circle cx="25" cy="104" r="3" fill="#fff" opacity=".75"/><circle cx="33" cy="115" r="2" fill="#fff" opacity=".65"/><circle cx="22" cy="121" r="1.6" fill="#fff" opacity=".6"/>
+          <rect x="58" y="20" width="4" height="108" rx="2" fill="#fff" opacity=".22"/>
+        </svg></div>
+        <div class="deck b" id="dkI" style="--dc:#ff7a00"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="4"/><circle cx="7.5" cy="7.5" r="2" fill="#ff7a00"/><circle cx="12" cy="12" r="2" fill="#ff7a00"/><circle cx="16.5" cy="16.5" r="2" fill="#ff7a00"/></svg>Imprévu</div>
+      </div>
+      <div class="plate">
+        <span class="cap" id="cCap" style="--c:#2f6bff">1</span>
+        <div><div class="who" id="cWho">À vous de jouer</div><div class="team" id="cTeam">Binôme</div><div class="drink" id="cDrink"></div></div>
+        <div class="die" id="die" role="img" aria-label="Dé"><div class="cube" id="cube"></div></div>
+        <button id="bRoll" type="button">Lancer le dé</button>
+      </div>
+      <div class="toast" id="toast"></div>
+      <div class="splash" id="splash"></div>
+    </div>
+  </section>
+ </div>
+
+<style>
+aside{display:grid;gap:22px}
+.gcard{--tc:#1b1033;position:relative;transform-style:preserve-3d}
+.gface{background:var(--paper);color:var(--ink);border-radius:24px;padding:10px;border:4px solid var(--ink);box-shadow:0 14px 0 rgba(0,0,0,.3),0 24px 40px rgba(0,0,0,.35);backface-visibility:hidden}
+.gback{position:absolute;inset:0;border-radius:24px;border:4px solid var(--ink);backface-visibility:hidden;transform:rotateY(180deg);display:grid;place-items:center;background:radial-gradient(circle,transparent 0 35%,rgba(0,0,0,.28) 100%),repeating-linear-gradient(45deg,var(--pink) 0 16px,#e0156a 16px 32px);box-shadow:inset 0 0 0 10px var(--paper),inset 0 0 0 13px var(--ink)}
+.gback b{font:400 clamp(36px,4vw,58px)/1 "Lilita One",sans-serif;color:var(--sun);rotate:-6deg;text-shadow:3px 3px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),6px 6px 0 var(--ink)}
+.gcard.flip{animation:flip .85s cubic-bezier(.3,.7,.3,1.15)}
+@keyframes flip{0%{transform:perspective(1200px) translateY(-40px) rotateY(180deg) scale(.88)}35%{transform:perspective(1200px) translateY(-40px) rotateY(180deg) scale(.96)}100%{transform:perspective(1200px)}}
+.ginner{border:3px solid var(--tc);border-radius:16px;overflow:hidden;background:repeating-linear-gradient(135deg,transparent 0 14px,color-mix(in srgb,var(--tc),transparent 94%) 14px 28px)}
+.ghead{background:var(--tc);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.ghead .ic{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;border:3px solid var(--ink);flex:none;--in:#fff}
+.ghead .ic svg{width:34px;height:34px;color:var(--tc)}
+.ghead h2{font-size:clamp(30px,2.8vw,42px);text-shadow:2px 2px 0 var(--ink);flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);padding:4px 12px 4px 4px;border-radius:999px;font-weight:900}
+.chip .cap{--s:30px}
+.gbody{padding:16px 18px 18px;display:grid;gap:14px}
+.ctext{font-size:clamp(20px,1.8vw,26px);font-weight:800;line-height:1.3;margin:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.opts button{text-align:left;font-size:18px;padding:10px 14px;background:#fff}
+.opts button small{display:block;font-weight:800;font-size:15px;opacity:.75}
+.opts .good{background:#16a36a;color:#fff;opacity:1}
+.opts .bad{background:#e8253b;color:#fff;opacity:1}
+.eval{display:flex;flex-wrap:wrap;gap:12px}
+.eval button{flex:1 1 150px;font-size:17px;line-height:1.2;padding:8px}
+.eval small{font-weight:800}
+.eval .e1{background:#16a36a;color:#fff}.eval .e2{background:var(--sun)}.eval .e3{background:#e8253b;color:#fff}
+.timer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-family:"Lilita One",sans-serif;font-size:32px;color:var(--ink);background:conic-gradient(var(--tc) calc(var(--p)*1%),#e9dfc6 0);position:relative}
+.clock::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--paper)}
+.clock span{position:relative}
+.clock.over span{color:#e8253b}
+.hint{background:#fff;border:2px dashed var(--tc);border-radius:12px;padding:10px 14px;font-size:17px}
+.hint summary{cursor:pointer;font-weight:900;min-height:32px}
+.res{font-family:"Lilita One",sans-serif;font-size:26px;line-height:1.15;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--sun)}
+#bNext{background:var(--pink);color:#fff;font-family:"Lilita One",sans-serif;font-weight:400;font-size:22px}
+.idle{font-size:20px;font-weight:800;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:900;font-size:15px;padding:4px 10px 4px 6px;border-radius:999px;background:var(--tc);border:2px solid var(--ink);--in:var(--tc)}
+.legend svg{width:20px;height:20px;color:#fff}
+</style>
+ <aside>
+  <div class="gcard" id="gcard"><div class="gface"><div class="ginner">
+    <div class="ghead" id="gHead"></div>
+    <div class="gbody" id="gBody"></div>
+  </div></div><div class="gback" aria-hidden="true"><b>Lancement</b></div></div>
+
+<style>
+.players{background:var(--ink);border:4px solid #000;border-radius:24px;padding:14px;box-shadow:0 14px 0 rgba(0,0,0,.3)}
+.players h2{font-size:28px;color:var(--sun);padding:2px 6px 10px}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px;border-radius:16px;background:rgba(255,255,255,.06);color:var(--cream)}
+.row.now{background:rgba(255,46,126,.22);box-shadow:inset 0 0 0 3px var(--pink)}
+.row .cap{--s:42px;grid-row:span 2}
+.row .nm{font-weight:900;line-height:1.15;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.row .nm small{flex-basis:100%;font-weight:800;color:var(--sun);font-size:14px}
+.crown{width:22px;height:18px;color:var(--sun)}
+.st{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--cream);color:var(--ink);font-weight:900;border-radius:999px;padding:3px 10px 3px 4px;font-size:16px}
+.pill i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px}
+.pill .co{background:radial-gradient(circle at 35% 30%,#fff3a6,#f5b700 60%,#c98a00);color:#7a4b00;border:1.5px solid #9a6a00}
+.pill .cl{background:#2f6bff;color:#fff}
+.pill.neg{background:#e8253b;color:#fff}
+.row.flash{animation:flash 1.1s ease-out}@keyframes flash{0%{background:rgba(255,210,63,.6)}}
+.pill.bump{animation:bump .6s ease-out}@keyframes bump{40%{scale:1.3}}
+.stars{grid-column:2/4;display:flex;align-items:center;font-size:20px;line-height:1;letter-spacing:2px;color:rgba(255,255,255,.18)}.sw{position:relative}
+.stars b{position:absolute;inset:0;overflow:hidden;color:var(--sun);white-space:nowrap}
+.stars em{font-style:normal;font-size:13px;font-weight:800;color:var(--cream);opacity:.75;margin-left:8px;letter-spacing:0}
+</style>
+  <div class="players">
+    <h2>Les joueurs</h2>
+    <div class="rows" id="rows"></div>
+  </div>
+ </aside>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,10,35,.75);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.dlg{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:24px;width:min(780px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 14px 0 rgba(0,0,0,.35);position:relative}
+.dhead{background:var(--pink);padding:18px 22px;border-bottom:4px solid var(--ink)}
+.dhead h2{font-size:clamp(32px,4vw,46px);color:var(--sun);text-shadow:3px 3px 0 var(--ink)}
+.dhead p{margin:6px 0 0;color:#fff;font-weight:800}
+.dbody{padding:18px 22px 22px;display:grid;gap:14px}
+.dbody p{margin:0}
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) 48px;gap:8px;align-items:center}
+.trow .cap{--s:38px}
+.trow input{width:100%;min-height:46px;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;background:#fff;color:var(--ink)}
+.trow button{padding:0;font-size:22px;box-shadow:0 3px 0 var(--ink)}
+.set{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-weight:900}
+.set select{min-height:46px;border:3px solid var(--ink);border-radius:12px;padding:6px 10px;background:#fff;color:var(--ink)}
+.go{background:var(--pink);color:#fff;font-family:"Lilita One",sans-serif;font-weight:400;font-size:24px}
+.rules{display:grid;gap:10px;font-size:17px}
+.rules ul{margin:0;padding-left:22px;display:grid;gap:4px}
+@media(max-width:600px){.trow{grid-template-columns:40px minmax(0,1fr) 48px}.trow input.dk{grid-column:2}.trow .cap,.trow button{grid-row:span 2}.trow button{grid-column:3;grid-row:1/3}}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;padding-top:10px}
+.pc{display:grid;justify-items:center;gap:6px;text-align:center}
+.pc .cap{--s:54px}
+.pc b{font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.pc small{color:var(--pink);font-weight:900;overflow-wrap:anywhere}
+.step{width:100%;border:4px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;display:grid;place-items:start center;padding-top:8px;font-family:"Lilita One",sans-serif;color:var(--ink)}
+.step span{font-size:40px;line-height:1}
+.step em{font-style:normal;font-size:20px}
+.p1 .step{height:150px;background:var(--sun)}.p2 .step{height:110px;background:#cfd6e4}.p3 .step{height:84px;background:#e8a56a}
+.rest{display:grid;gap:6px}
+.rest div{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-weight:900}
+.rest .cap{--s:30px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:11}
+.confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div class="ov hidden" id="ovSetup">
+  <div class="dlg">
+    <div class="dhead"><h2>Nouvelle partie</h2><p>Chaque binôme choisit sa capsule. Écrivez le nom de la boisson : il apparaîtra dans les cartes.</p></div>
+    <div class="dbody">
+      <div id="tList" style="display:grid;gap:10px"></div>
+      <div class="set">
+        <button id="bAdd" type="button">+ Ajouter un binôme</button>
+        <label for="selRounds">Nombre de tours</label>
+        <select id="selRounds"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option></select>
+      </div>
+      <button class="go" id="bStart" type="button">C'est parti !</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovRules">
+  <div class="dlg">
+    <div class="dhead"><h2>Règles du jeu</h2><p>Lancez votre boisson et devenez la marque préférée du magasin.</p></div>
+    <div class="dbody rules">
+      <p>Chaque binôme démarre avec <b>500 €</b>, <b>5 clients</b> et <b>50 points de réputation</b>. À son tour, il lance le dé, avance sa capsule et joue la case.</p>
+      <div class="legend" id="legend"></div>
+      <ul>
+        <li><b>Quiz</b> et <b>Prix</b> : une bonne réponse rapporte de l'argent et des clients.</li>
+        <li><b>Commande</b> et <b>Promo</b> : le binôme choisit, chaque choix a un coût et un effet.</li>
+        <li><b>Crise</b> : le binôme répond à l'oral, puis le prof note la réponse. La piste pro aide à corriger.</li>
+        <li><b>Défi</b> : un défi oral chronométré, noté par le prof.</li>
+        <li><b>Imprévu</b> : l'effet s'applique tout seul.</li>
+        <li><b>Départ</b> : en passant, chaque client rapporte 10 €. <b>Salon pro</b> et <b>Crise majeure</b> comptent double.</li>
+      </ul>
+      <p><b>Score final</b> = argent + 20 par client + 5 par point de réputation.</p>
+      <button class="go" id="bRulesOk" type="button">Compris !</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov hidden" id="ovEnd">
+  <div class="dlg">
+    <div class="dhead"><h2>Le podium</h2><p>Bravo à tous les créateurs de boissons !</p></div>
+    <div class="dbody">
+      <div class="podium" id="podium"></div>
+      <div class="rest" id="rest"></div>
+      <div class="set">
+        <button id="bResume" type="button">Revenir au plateau</button>
+        <button class="go" id="bNew2" type="button">Nouvelle partie</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+{
+const COLORS=["#2f6bff","#e8253b","#00a896","#8b3dff","#ff7a00","#d81b66","#8a5a2b","#0f7fb8"];
+const TYPES={
+  dep:{n:"Départ",s:"+10 € par client",c:"#ff2e7e",coin:1},
+  quiz:{n:"Quiz",c:"#2f6bff"},
+  prix:{n:"Prix",c:"#00a896"},
+  crise:{n:"Crise",c:"#e8253b"},
+  defi:{n:"Défi",c:"#8b3dff"},
+  alea:{n:"Imprévu",c:"#ff7a00"},
+  four:{n:"Commande",c:"#9c5a2b"},
+  promo:{n:"Promo",c:"#d81b66"},
+  res:{n:"Réserve",s:"bonne surprise",c:"#0f7fb8",coin:1},
+  salon:{n:"Salon pro",s:"défi ×2",c:"#8b3dff",coin:1},
+  majeure:{n:"Crise majeure",s:"×2",c:"#e8253b",coin:1}
+};
+const RING=["dep","quiz","four","crise","prix","alea","res","defi","quiz","promo","crise","prix","salon","alea","quiz","four","defi","crise","majeure","prix","promo","alea","defi","quiz"];
+const T9=(x,y,s,t)=>`<text class="in" x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="900" font-family="Nunito,sans-serif">${t}</text>`;
+const IC={
+  quiz:'<path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>'+T9(12,14.8,11,"?"),
+  prix:'<circle cx="12" cy="12" r="10.5"/><circle class="ins" cx="12" cy="12" r="8" stroke-width="1.2"/>'+T9(12,16.2,11,"€"),
+  crise:'<path d="M12 1.5L23.5 22H.5z"/>'+T9(12,19.5,12,"!"),
+  defi:'<rect x="8" y="1.5" width="8" height="13" rx="4"/><path d="M4.5 11a7.5 7.5 0 0 0 15 0" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="10.9" y="18" width="2.2" height="3.5"/><rect x="6.5" y="20.5" width="11" height="2.5" rx="1.2"/>',
+  alea:'<rect x="1.5" y="1.5" width="21" height="21" rx="4.5"/><circle class="in" cx="7.3" cy="7.3" r="2.1"/><circle class="in" cx="12" cy="12" r="2.1"/><circle class="in" cx="16.7" cy="16.7" r="2.1"/>',
+  four:'<path d="M1.5 7.5L12 2.5l10.5 5v11L12 23.5 1.5 18.5z"/><path class="ins" d="M1.5 7.5L12 12.5l10.5-5M12 12.5v11M6.5 5l10.5 5" stroke-width="1.4"/>',
+  promo:'<path d="M1.5 12V2.5h9.5l11.5 11.5-9.5 9.5z"/><circle class="in" cx="6.5" cy="7.5" r="2"/>'+T9(13.3,17.2,7.5,"%"),
+  dep:'<path d="M1.5 8.5h12v-6l9 9.5-9 9.5v-6h-12z"/>',
+  res:'<rect x="1.5" y="1.5" width="21" height="21" rx="2"/><path class="ins" d="M1.5 9h21M1.5 16h21" stroke-width="1.6"/><rect class="in" x="4" y="4" width="5" height="4"/><rect class="in" x="11" y="5" width="4" height="3"/><rect class="in" x="6" y="11" width="6" height="4"/><rect class="in" x="15" y="18" width="5" height="3"/>',
+  salon:'<path d="M12 1.5l3.2 6.7 7.3.8-5.4 5 1.5 7.3L12 17.6l-6.6 3.7 1.5-7.3-5.4-5 7.3-.8z"/>',
+  majeure:'<path d="M6 20v-7a6 6 0 0 1 12 0v7z"/><rect x="3" y="19.5" width="18" height="3.5" rx="1.2"/><path d="M12 1v3.5M2.5 5l2.5 2.5M21.5 5L19 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect class="in" x="10.5" y="11" width="3" height="6" rx="1.5"/>'
+};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${IC[k]}</svg>`;
+const CROWN='<svg class="crown" viewBox="0 0 24 18" fill="currentColor" aria-label="En tête"><path d="M1 4l6 5 5-8 5 8 6-5-2 13H3z"/></svg>';
+const QUIZ=[
+{q:"En rayon, que veut dire FIFO ?",a:["Premier entré, premier sorti","Fini, Fermé, Inventaire, Ouvert","Le produit le moins cher devant","Faire Inventaire Fin Octobre"],ok:0,ex:"On vend d'abord les produits arrivés en premier : les dates les plus courtes passent devant."},
+{q:"Faire le facing, c'est…",a:["Ramener les produits au bord de l'étagère, bien alignés face au client","Regarder le client dans les yeux","Compter les produits en réserve","Changer les étiquettes prix"],ok:0,ex:"Un rayon bien « facé » paraît plein et donne envie."},
+{q:"DLC veut dire…",a:["Date limite de consommation","Date de livraison client","Durée de location du comptoir","Date de lancement commercial"],ok:0,ex:"Après la DLC, on ne vend plus le produit."},
+{q:"« À consommer de préférence avant le… » sur une boisson, c'est…",a:["Une DDM : le produit peut perdre en goût mais n'est pas dangereux","Une DLC : interdit de le boire après","Le prix au litre","La date de fabrication"],ok:0,ex:"DDM = date de durabilité minimale. Elle est moins stricte que la DLC."},
+{q:"Que veut dire PLV ?",a:["Publicité sur le lieu de vente","Prix le plus vu","Produit livré vite","Paiement en ligne validé"],ok:0,ex:"Affiches, présentoirs, stop-rayons… tout ce qui attire l'œil en magasin."},
+{q:"Une tête de gondole, c'est…",a:["Le bout d'un rayon, très visible","Le chef de rayon","Le haut de l'étagère","La caisse principale"],ok:0,ex:"C'est un emplacement idéal pour lancer une nouvelle boisson."},
+{q:"Où placer les produits qu'on veut vendre le plus ?",a:["À hauteur des yeux","Tout en bas","Tout en haut","Dans la réserve"],ok:0,ex:"Ce qui est à hauteur des yeux se vend le mieux."},
+{q:"Que veut dire SBAM ?",a:["Sourire, Bonjour, Au revoir, Merci","Stock, Bon, Achat, Marge","Silence, Bouger, Attendre, Monter","Super Boisson À la Mode"],ok:0,ex:"C'est la base de l'accueil client."},
+{q:"Sur l'étiquette prix d'une boisson, on doit trouver…",a:["Le prix de vente et le prix au litre","Seulement le nom de la marque","Le prix d'achat au fournisseur","Le nom du vendeur"],ok:0,ex:"Le prix au litre permet au client de comparer les bouteilles de tailles différentes."},
+{q:"Laquelle est une question ouverte ?",a:["« Qu'est-ce que vous aimez boire ? »","« Vous voulez un sac ? »","« C'est pour vous ? »","« Vous payez par carte ? »"],ok:0,ex:"Une question ouverte fait parler le client : on découvre ce qu'il veut."},
+{q:"Reformuler, c'est…",a:["Redire avec ses mots ce que le client a dit pour vérifier qu'on a compris","Répéter le prix plusieurs fois","Changer de sujet","Parler plus fort"],ok:0,ex:"« Si je comprends bien, vous cherchez une boisson peu sucrée ? »"},
+{q:"Le client dit « C'est trop cher ». Que faire ?",a:["Montrer ce que le produit apporte pour ce prix","Baisser le prix tout de suite","Dire qu'il a tort","Ne rien répondre"],ok:0,ex:"On répond à l'objection avec les avantages du produit."},
+{q:"La cible d'une boisson, c'est…",a:["Les personnes à qui on veut la vendre","Le logo sur la bouteille","Le prix le plus bas","Le magasin qui la vend"],ok:0,ex:"Ici, la cible du projet : les ados et jeunes adultes."},
+{q:"À la livraison, à quoi sert le bon de livraison ?",a:["À vérifier que ce qui arrive correspond à la commande","À payer le livreur","À faire la publicité","À calculer les soldes"],ok:0,ex:"On compte et on contrôle avant de signer."},
+{q:"Un carton arrive abîmé. Que fait-on ?",a:["On écrit des réserves sur le bon de livraison","On signe sans rien dire","On jette le carton","On le met directement en rayon"],ok:0,ex:"Les réserves prouvent que le problème vient du transport."},
+{q:"Un slogan, c'est…",a:["Une phrase courte et facile à retenir","La liste des ingrédients","Le prix au litre","Le nom du fournisseur"],ok:0,ex:"Exemple de forme : nom + promesse en quelques mots."},
+{q:"Une vente additionnelle, c'est…",a:["Proposer un produit en plus de celui acheté","Vendre deux fois au même prix","Rendre la monnaie","Faire une réduction"],ok:0,ex:"« Avec votre boisson, je vous propose un paquet de chips ? »"},
+{q:"Le merchandising, c'est…",a:["L'art de présenter les produits pour donner envie d'acheter","Le stock de la réserve","Le salaire des vendeurs","La facture du fournisseur"],ok:0,ex:"Place, quantité, présentation, prix : tout compte."},
+{q:"Une rupture de stock, c'est…",a:["Quand le produit n'est plus disponible","Quand un carton tombe","Quand le prix baisse","Quand le magasin ferme"],ok:0,ex:"Un rayon vide fait perdre des ventes et des clients."},
+{q:"Un mineur veut acheter de l'alcool. Le vendeur…",a:["Refuse : la vente d'alcool aux mineurs est interdite","Accepte s'il paie en espèces","Accepte s'il a 16 ans","Accepte si c'est pour ses parents"],ok:0,ex:"En cas de doute, on demande une pièce d'identité."}
+];
+const PRIX=[
+{q:"Ta boisson coûte 1,50 €. Un client en prend 4. Combien paie-t-il ?",a:["6,00 €","5,50 €","4,50 €","7,00 €"],ok:0,ex:"1,50 × 4 = 6,00 €"},
+{q:"Prix : 2,00 €. Promo −10 %. Nouveau prix ?",a:["1,80 €","1,90 €","1,00 €","1,20 €"],ok:0,ex:"10 % de 2 € = 0,20 € → 2,00 − 0,20 = 1,80 €"},
+{q:"Le client donne 5 € pour une boisson à 2,30 €. Combien lui rends-tu ?",a:["2,70 €","3,70 €","2,30 €","2,80 €"],ok:0,ex:"5,00 − 2,30 = 2,70 €"},
+{q:"Un pack de 6 bouteilles coûte 7,20 €. Prix d'une bouteille ?",a:["1,20 €","1,40 €","1,02 €","0,72 €"],ok:0,ex:"7,20 ÷ 6 = 1,20 €"},
+{q:"Tu achètes la bouteille 0,80 € au fournisseur et tu la vends 2,00 €. Combien gagnes-tu par bouteille ?",a:["1,20 €","2,80 €","1,00 €","0,80 €"],ok:0,ex:"2,00 − 0,80 = 1,20 € de marge"},
+{q:"Une bouteille de 50 cl coûte 1,50 €. Quel est le prix au litre ?",a:["3,00 €","1,50 €","0,75 €","2,00 €"],ok:0,ex:"50 cl = un demi-litre → 1,50 × 2 = 3,00 € le litre"},
+{q:"Promo « 3 achetées = 1 offerte », bouteille à 1,50 €. Le client repart avec 4 bouteilles. Il paie…",a:["4,50 €","6,00 €","3,00 €","5,00 €"],ok:0,ex:"Il paie 3 bouteilles : 3 × 1,50 = 4,50 €"},
+{q:"Prix : 2,50 €. Promo −20 %. Nouveau prix ?",a:["2,00 €","2,30 €","2,20 €","0,50 €"],ok:0,ex:"20 % de 2,50 € = 0,50 € → 2,00 €"},
+{q:"Un carton contient 24 canettes. Tu reçois 5 cartons. Combien de canettes ?",a:["120","100","124","96"],ok:0,ex:"24 × 5 = 120"},
+{q:"3 boissons à 1,80 €. Le client donne 10 €. Combien lui rends-tu ?",a:["4,60 €","5,40 €","4,40 €","3,60 €"],ok:0,ex:"3 × 1,80 = 5,40 € → 10,00 − 5,40 = 4,60 €"},
+{q:"Tu vends 30 bouteilles à 2 € dans la journée. Chiffre d'affaires ?",a:["60 €","32 €","90 €","15 €"],ok:0,ex:"30 × 2 = 60 €"},
+{q:"Une canette de 33 cl coûte 0,99 €. Prix au litre ?",a:["3,00 €","0,99 €","3,30 €","1,98 €"],ok:0,ex:"0,99 ÷ 0,33 = 3,00 € le litre"}
+];
+const CRISES=[
+{t:"Un client revient furieux : sa bouteille de {b} était tiède et sans bulles. Il veut être remboursé. Jouez la scène.",p:"Écouter sans couper, s'excuser, proposer un échange ou un remboursement selon la règle du magasin, remercier le client d'avoir signalé le problème."},
+{t:"Sous votre vidéo, un commentaire : « Franchement {b} c'est nul, trop sucré. » Que répondez-vous ? (2 phrases)",p:"Rester poli, remercier pour l'avis, donner une info utile (goût, version moins sucrée…), ne jamais insulter ni se moquer."},
+{t:"Rupture de stock : il n'y a plus de {b} en rayon et un client la réclame.",p:"S'excuser, vérifier la réserve, donner une date de retour, proposer une autre boisson, noter la demande."},
+{t:"La livraison arrive : 2 cartons de {b} sont écrasés et des bouteilles fuient. Le livreur est pressé et veut que vous signiez.",p:"Contrôler avant de signer, écrire des réserves précises sur le bon de livraison, prévenir le responsable, mettre de côté les produits abîmés."},
+{t:"Un concurrent sort une boisson presque identique à {b}. Un client hésite entre les deux. Convainquez-le sans critiquer le concurrent.",p:"Mettre en avant ses propres avantages (goût, prix, concept), poser des questions au client, ne jamais dénigrer l'autre marque."},
+{t:"Un influenceur vous demande 50 bouteilles de {b} gratuites pour en parler. Que répondez-vous ? Justifiez.",p:"Comparer le coût et ce que ça peut rapporter, négocier (moins de bouteilles, code promo, vidéo obligatoire), rester poli."},
+{t:"Une cliente demande si {b} contient des fruits à coque : son fils est allergique. Vous ne savez pas.",p:"Ne jamais inventer. Lire la liste des ingrédients, demander au responsable, et si on n'est pas sûr, le dire clairement."},
+{t:"En rayon, {b} est affichée 1,50 €, mais la caisse indique 1,90 €. Le client n'est pas content.",p:"Rester aimable, prévenir le responsable. En principe, le client paie le prix affiché. Ensuite, corriger l'étiquette en rayon."},
+{t:"Un jeune client veut acheter {b} et une canette de bière. Il a l'air d'avoir 15 ans.",p:"Demander une pièce d'identité, refuser poliment la bière (vente d'alcool interdite aux mineurs), lui vendre {b} sans problème."},
+{t:"Une vidéo circule : « {b} rend malade ». C'est faux. Préparez une réponse publique de 30 secondes.",p:"Rester calme, donner des faits (ingrédients, contrôles), inviter les gens à vous contacter, ne pas s'énerver ni accuser."},
+{t:"Un client trouve une bouteille de {b} périmée au fond du rayon.",p:"S'excuser, retirer le produit, vérifier tout le rayon, refaire la rotation (dates courtes devant, FIFO)."},
+{t:"Un client pressé passe devant tout le monde à la caisse et exige sa {b} tout de suite.",p:"Rester calme, rappeler poliment qu'il y a une file, rassurer les autres clients, servir chacun à son tour."},
+{t:"Un client mécontent de {b} vous filme avec son téléphone pendant qu'il crie.",p:"Rester professionnel et calme, proposer de régler le problème un peu à l'écart, appeler le responsable."},
+{t:"Samedi après-midi, le frigo du rayon tombe en panne : toutes les {b} sont chaudes.",p:"Prévenir le responsable et la maintenance, informer les clients (panneau), trouver une solution : autre frigo, glaçons, petite promo."}
+];
+const DEFIS=[
+{t:"Pitch express : vendez {b} à un client très pressé (le prof joue le client).",s:30},
+{t:"Le client dit : « Moi je bois que de l'eau. » Convainquez-le de goûter {b}.",s:45},
+{t:"Décrivez le goût de {b} sans dire « bon », « trop » ni « grave ».",s:30},
+{t:"Inventez un nouveau slogan pour {b}. Vous avez 20 secondes.",s:20},
+{t:"Une grand-mère veut acheter une boisson pour son petit-fils de 16 ans. Présentez-lui {b}.",s:45},
+{t:"Vente additionnelle : le client prend {b}. Proposez-lui un deuxième produit.",s:30},
+{t:"Jouez une vente complète avec SBAM : accueil, découverte, présentation de {b}, au revoir.",s:60},
+{t:"Répondez à l'objection : « {b} c'est trop cher ! »",s:30},
+{t:"Expliquez votre contrainte tirée au sort et comment vous l'avez respectée.",s:45},
+{t:"Changement de rôle : vendez {autre}, la boisson d'un autre binôme !",s:30},
+{t:"La classe choisit un mot au hasard. Placez-le dans une pub pour {b}.",s:30},
+{t:"Présentez {b} en 3 phrases : pour qui, quel goût, pourquoi l'acheter.",s:30}
+];
+const ALEAS=[
+{t:"Votre vidéo fait 10 000 vues !",e:{c:6,r:10}},
+{t:"Un magasin voisin veut vendre {b} lui aussi.",e:{m:150}},
+{t:"Le journal du lycée parle de {b}.",e:{c:2,r:5}},
+{t:"Canicule : tout le monde a soif !",e:{m:100,c:4}},
+{t:"Panne de caisse pendant une heure. Des clients repartent.",e:{c:-2}},
+{t:"Erreur de commande : 2 cartons en trop dans la réserve.",e:{m:-80}},
+{t:"Contrôle : des étiquettes prix manquent en rayon. Amende.",e:{m:-100,r:-5}},
+{t:"Le prix du sucre augmente.",e:{m:-60}},
+{t:"Un client fidèle laisse un avis 5 étoiles.",e:{c:1,r:5}},
+{t:"Vol à l'étalage dans le rayon.",e:{m:-50}},
+{t:"Le club de sport de la ville devient partenaire de {b}.",e:{c:5}},
+{t:"Petit bad buzz : une photo floue de {b} circule.",e:{r:-10}},
+{t:"Prix de l'innovation au salon des jeunes créateurs !",e:{m:200,r:5}},
+{t:"Le livreur est en retard, le rayon reste vide une matinée.",e:{c:-1,r:-3}}
+];
+const BONUS=[
+{t:"En rangeant la réserve, vous retrouvez un carton oublié de {b}.",e:{m:60}},
+{t:"Un ancien client revient avec deux copains.",e:{c:2}},
+{t:"Le responsable vous félicite pour votre rayon bien rangé.",e:{r:8}},
+{t:"Une entreprise commande {b} pour sa fête.",e:{m:120}}
+];
+const FOUR=[
+{l:"Petite commande",d:"2 cartons",e:{m:-100,c:2}},
+{l:"Commande moyenne",d:"5 cartons",e:{m:-200,c:5}},
+{l:"Grosse commande",d:"10 cartons",e:{m:-350,c:9}},
+{l:"Ne rien commander",d:"Le rayon risque d'être vide",e:{c:-2}}
+];
+const PROMOS=[
+{l:"Prix barré −20 %",d:"Attire du monde",e:{m:-80,c:4}},
+{l:"Lot 2 + 1 offerte",d:"Les clients achètent plus",e:{m:-120,c:6}},
+{l:"Jeu concours sur les réseaux",d:"On parle de vous",e:{m:-50,c:3,r:5}},
+{l:"Dégustation gratuite en magasin",d:"Les clients goûtent",e:{m:-90,c:3,r:8}},
+{l:"Pas de promo",d:"On garde l'argent",e:{}}
+];
+
+const KEY="lancement-boisson-v1";
+let S=null,hist=[],lastShown=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=n=>{const a=[...Array(n).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const DECKS={quiz:QUIZ,prix:PRIX,crise:CRISES,defi:DEFIS,alea:ALEAS,res:BONUS};
+const draw=k=>{if(!S.decks[k]||!S.decks[k].length)S.decks[k]=shuffle(DECKS[k].length);return S.decks[k].pop()};
+const team=()=>S.teams[S.cur];
+const bName=t=>t.drink||"votre boisson";
+const fill=(s,t)=>{const others=S.teams.filter(x=>x!==t);const o=others.length?others[Math.floor(Math.random()*others.length)]:t;return s.replaceAll("{b}",bName(t)).replaceAll("{autre}",bName(o))};
+const fmtE=e=>{const p=[];if(e.m)p.push((e.m>0?"+":"−")+Math.abs(e.m)+" €");if(e.c)p.push((e.c>0?"+":"−")+Math.abs(e.c)+" client"+(Math.abs(e.c)>1?"s":""));if(e.r)p.push((e.r>0?"+":"−")+Math.abs(e.r)+" réputation");return p.join(" · ")||"Aucun effet"};
+const score=t=>t.money+t.clients*20+t.rep*5;
+const capH=(t,i,cls="")=>`<span class="cap ${cls}" style="--c:${t.color}">${i+1}</span>`;
+const reduce=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,hist}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&d.S&&d.S.teams)return d}catch(e){}return null}
+
+/* sound */
+let actx=null,muted=false;try{muted=localStorage.getItem(KEY+"-mute")==="1"}catch(e){}
+function au(){if(muted)return null;try{actx=actx||new AudioContext();if(actx.state==="suspended")actx.resume();return actx}catch(e){return null}}
+function tone(f,d,type="triangle",v=.12,w=0,f2){const a=au();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+w;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const SFX={
+  click:()=>tone(180+Math.random()*220,.05,"square",.05),
+  step:()=>tone(880,.06,"sine",.07),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,"triangle",.13,i*.09)),
+  fail:()=>{tone(330,.35,"sawtooth",.08,0,180);tone(250,.4,"sawtooth",.06,.18,120)},
+  neutral:()=>tone(520,.2,"sine",.1),
+  card:()=>tone(1200,.08,"triangle",.06,0,600),
+  end:()=>{tone(660,.25,"square",.08);tone(660,.25,"square",.08,.3);tone(880,.5,"square",.08,.6)},
+  fan:()=>[392,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.3,"triangle",.12,i*.14))
+};
+function setSoundLabel(){$("bSound").textContent="Son : "+(muted?"non":"oui")}
+
+function toast(e){const el=$("toast"),v=(e.m||0)+(e.c||0)*20+(e.r||0)*5;
+  el.textContent=fmtE(e);el.style.setProperty("--tcol",v>0?"#16a36a":v<0?"#e8253b":"#1b1033");
+  el.classList.remove("go");void el.offsetWidth;el.classList.add("go");
+  (v>0?SFX.win:v<0?SFX.fail:SFX.neutral)()}
+
+function apply(e,mult=1){const t=team();t.money+=(e.m||0)*mult;t.clients=Math.max(0,t.clients+(e.c||0)*mult);t.rep=Math.min(100,Math.max(0,t.rep+(e.r||0)*mult));
+  const out={m:(e.m||0)*mult,c:(e.c||0)*mult,r:(e.r||0)*mult};S.card.done=true;S.card.result=out;save();render();toast(out)}
+
+/* board */
+function cellPos(i){if(i<=6)return[7,7-i];if(i<=11)return[7-(i-6),1];if(i<=18)return[1,1+(i-12)];return[1+(i-18),7]}
+function renderBoard(){
+  const b=$("board");b.querySelectorAll(".tile").forEach(x=>x.remove());
+  RING.forEach((k,i)=>{const T=TYPES[k];const[r,c]=cellPos(i);
+    const side=r===7?"b":c===1?"l":r===1?"t":"r";
+    const d=document.createElement("div");
+    d.className="tile s-"+side+(T.coin?" coin":"");d.style.gridArea=r+"/"+c;d.style.setProperty("--tc",T.c);
+    const caps=S.teams.map((t,j)=>t.pos===i?capH(t,j,j===S.cur?(S.rolling?"now hop":"now"):""):"").join("");
+    d.innerHTML=(T.coin?"":'<div class="band"></div>')+`<div class="tb">${svg(k)}<b>${T.n}</b>${T.coin&&T.s?`<small>${T.s}</small>`:""}</div><div class="pawns">${caps}</div>`;
+    b.appendChild(d)});
+}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};let spins=0;
+$("cube").innerHTML=[1,2,3,4,5,6].map(n=>`<div class="face f${n}">${[...Array(9)].map((_,i)=>PIPS[n].includes(i)?"<i></i>":"<span></span>").join("")}</div>`).join("");
+function setDie(n,anim){const c=$("cube"),[x,y]=ROT[n];$("die").setAttribute("aria-label","Dé : "+n);
+  if(anim&&!reduce())spins+=2;else c.style.transition="none";
+  c.style.transform=`rotateX(${x+360*spins}deg) rotateY(${y+360*(spins+1)}deg)`;
+  if(!anim||reduce()){void c.offsetWidth;c.style.transition=""}}
+function splash(){if(!S||S.over)return;const t=team(),el=$("splash");el.innerHTML=`${capH(t,S.cur)}<div><b>À vous !</b><em>${esc(t.name)} · ${esc(bName(t))}</em></div>`;el.classList.remove("go");void el.offsetWidth;el.classList.add("go")}
+
+let prevV=null;
+function renderPlayers(){
+  const best=Math.max(...S.teams.map(score)),tie=S.teams.every(t=>score(t)===best);
+  const pv=prevV||S.teams.map(t=>({m:t.money,c:t.clients,r:t.rep}));
+  const num=(a,b)=>`<span class="num" data-a="${a}" data-b="${b}">${a}</span>`;
+  $("rows").innerHTML=S.teams.map((t,i)=>{const p=pv[i]||{m:t.money,c:t.clients,r:t.rep},ch=p.m!==t.money||p.c!==t.clients||p.r!==t.rep,rk=1+S.teams.filter(x=>score(x)>score(t)).length;return`<div class="row${i===S.cur?" now":""}${ch?" flash":""}">
+    ${capH(t,i)}
+    <div class="nm">${score(t)===best&&!tie?CROWN:""}${esc(t.name)}<small>${esc(bName(t))} · ${rk}${rk===1?"er":"e"}</small></div>
+    <div class="st"><span class="pill${t.money<0?" neg":""}${p.m!==t.money?" bump":""}"><i class="co">€</i>${num(p.m,t.money)}</span><span class="pill${p.c!==t.clients?" bump":""}"><i class="cl"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><circle cx="12" cy="7" r="5"/><path d="M2 23a10 9 0 0 1 20 0z"/></svg></i>${num(p.c,t.clients)}</span></div>
+    <div class="stars"><span class="sw">★★★★★<b style="width:${t.rep}%">★★★★★</b></span><em>${num(p.r,t.rep)} / 100</em></div></div>`}).join("");
+  prevV=S.teams.map(t=>({m:t.money,c:t.clients,r:t.rep}));
+  $("rows").querySelectorAll(".num").forEach(el=>{const a=+el.dataset.a,b=+el.dataset.b;if(a===b||reduce()){el.textContent=b;return}const t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/800);el.textContent=Math.round(a+(b-a)*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
+}
+
+function render(){
+  if(!S)return;
+  renderBoard();renderPlayers();
+  const t=team();
+  $("cCap").style.setProperty("--c",t.color);$("cCap").textContent=S.cur+1;
+  $("cTeam").textContent=t.name;$("cDrink").textContent=bName(t);
+  $("cWho").textContent=S.over?"Partie terminée":"À vous de jouer";
+  $("roundInfo").textContent="Tour "+Math.min(S.round,S.maxRounds)+" / "+S.maxRounds;
+  const done=S.card&&S.card.done;
+  $("bRoll").disabled=(!!S.card&&!done)||S.rolling||S.over;
+  $("bRoll").textContent=done?"Suivant":"Lancer le dé";
+  $("bUndo").disabled=!hist.length;
+  renderCard();
+}
+
+function head(k,title,extra){const T=TYPES[k];$("gcard").style.setProperty("--tc",T.c);const t=team();
+  $("gHead").innerHTML=`<span class="ic">${svg(k)}</span><h2>${esc(title||T.n)}</h2><span class="chip">${capH(t,S.cur)}${esc(t.name)}${extra?" · "+extra:""}</span>`}
+function renderCard(){
+  const B=$("gBody"),c=S.card,t=team(),g=$("gcard");
+  const id=c?c.id:(S.over?"over":"idle-"+S.cur);
+  if(id!==lastShown){lastShown=id;g.classList.remove("flip");void g.offsetWidth;g.classList.add("flip")}
+  if(S.over){head("salon","Partie terminée");B.innerHTML=`<p class="idle">Bravo à tous ! Découvrez le classement final.</p><button class="go" id="bPod" type="button">Voir le podium</button>`;$("bPod").onclick=showEnd;return}
+  if(!c){head("dep","À vous de jouer !");B.innerHTML=`<p class="idle">${esc(t.name)}, lancez le dé pour faire avancer la capsule de ${esc(bName(t))}.</p><div class="legend">${Object.entries(TYPES).filter(([k,v])=>!v.coin).map(([k,v])=>`<span style="--tc:${v.c}">${svg(k)}${v.n}</span>`).join("")}</div>`;return}
+  const mult=c.mult||1,x2=mult>1?"×2":"";
+  let h="";
+  const res=c.done?`<div class="res">${esc(t.name)} : ${fmtE(c.result)}</div><button id="bNext" type="button">Binôme suivant</button>`:"";
+  if(c.k==="dep"){head("dep");h=`<p class="ctext">${esc(c.msg)}</p>`}
+  else if(c.k==="quiz"||c.k==="prix"){
+    const Q=(c.k==="quiz"?QUIZ:PRIX)[c.i];head(c.k,c.k==="quiz"?"Quiz vente":"Calcul de prix");
+    h=`<p class="ctext">${esc(c.pre||"")}${esc(Q.q)}</p><div class="opts">${c.order.map(o=>{let cl="";if(c.done){if(o===Q.ok)cl="good";else if(o===c.pick)cl="bad"}return`<button type="button" data-o="${o}" class="${cl}" ${c.done?"disabled":""}>${esc(Q.a[o])}</button>`}).join("")}</div>${c.done?`<div class="hint">${esc(Q.ex)}</div>`:""}`;
+  }
+  else if(c.k==="crise"||c.k==="defi"){
+    const isC=c.k==="crise",D=isC?CRISES[c.i]:DEFIS[c.i];
+    head(c.big?(isC?"majeure":"salon"):c.k,c.big?(isC?"Crise majeure":"Salon pro"):(isC?"Crise":"Défi oral"),x2);
+    const p=Math.max(0,c.left)/c.secs*100;
+    h=`<p class="ctext">${esc(c.text)}</p>
+    <div class="timer"><div class="clock${c.left<=0?" over":""}" id="clk" style="--p:${p}"><span id="tm">${Math.max(0,c.left)}</span></div><button type="button" id="bTm">${tmId?"Pause":"Démarrer le chrono"}</button><button type="button" id="bTr">Remettre à ${c.secs} s</button></div>
+    ${isC?`<details class="hint"><summary>Piste pro (pour la correction)</summary>${esc(fill(D.p,t))}</details>`:""}
+    ${c.done?"":`<div class="eval">
+      <button type="button" class="e1" data-v="1">${isC?"Réponse pro":"Défi réussi"}<br><small>${fmtE(isC?{r:10,c:3}:{m:100,c:3})} ${x2}</small></button>
+      <button type="button" class="e2" data-v="2">Moyen<br><small>${fmtE(isC?{}:{m:30})} ${isC?"":x2}</small></button>
+      <button type="button" class="e3" data-v="3">${isC?"Réponse ratée":"Défi raté"}<br><small>${fmtE(isC?{r:-15,c:-3}:{})} ${isC?x2:""}</small></button></div>`}`;
+  }
+  else if(c.k==="alea"||c.k==="res"){head(c.k,c.k==="res"?"Bonne surprise":"Imprévu");h=`<p class="ctext">${esc(c.text)}</p>`}
+  else if(c.k==="four"||c.k==="promo"){
+    const L=c.k==="four"?FOUR:PROMOS;head(c.k,c.k==="four"?"Commande fournisseur":"Promo");
+    h=`<p class="ctext">${esc(c.pre||"")}${c.k==="four"?"Votre stock de "+esc(bName(t))+" baisse. Combien de cartons commandez-vous ?":"Le magasin vous propose une opération pour "+esc(bName(t))+". Laquelle choisissez-vous ?"}</p>
+    <div class="opts">${L.map((o,j)=>`<button type="button" data-o="${j}" class="${c.done&&c.pick===j?"good":""}" ${c.done?"disabled":""}>${esc(o.l)}<small>${esc(o.d)} · ${fmtE(o.e)}</small></button>`).join("")}</div>`;
+  }
+  B.innerHTML=h+res;
+  B.querySelectorAll(".opts button[data-o]").forEach(x=>x.onclick=()=>choose(+x.dataset.o));
+  B.querySelectorAll(".eval button").forEach(x=>x.onclick=()=>evalOral(+x.dataset.v));
+  if($("bTm")){$("bTm").onclick=toggleTimer;$("bTr").onclick=()=>{stopTimer();S.card.left=S.card.secs;save();render()}}
+  if($("bNext"))$("bNext").onclick=next;
+}
+
+function choose(o){const c=S.card;if(c.done)return;c.pick=o;
+  if(c.k==="quiz"||c.k==="prix"){const Q=(c.k==="quiz"?QUIZ:PRIX)[c.i];apply(o===Q.ok?(c.k==="quiz"?{m:50,c:2}:{m:80,c:1}):{r:-2})}
+  else apply((c.k==="four"?FOUR:PROMOS)[o].e)}
+function evalOral(v){stopTimer();const c=S.card,isC=c.k==="crise";
+  const e=isC?[null,{r:10,c:3},{},{r:-15,c:-3}][v]:[null,{m:100,c:3},{m:30},{}][v];apply(e,c.mult||1)}
+
+/* timer */
+let tmId=null;
+function stopTimer(){clearInterval(tmId);tmId=null}
+function paintClock(){const c=S.card,el=$("tm"),k=$("clk");if(!el||!k)return;el.textContent=Math.max(0,c.left);k.style.setProperty("--p",Math.max(0,c.left)/c.secs*100);k.classList.toggle("over",c.left<=0)}
+function toggleTimer(){if(tmId){stopTimer();render();return}au();
+  if(S.card.left<=0)S.card.left=S.card.secs;
+  tmId=setInterval(()=>{S.card.left--;paintClock();if(S.card.left>0&&S.card.left<=5)tone(990,.07,"sine",.08);
+    if(S.card.left<=0){stopTimer();SFX.end();save();render()}},1000);render()}
+
+/* turn */
+function snapshot(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift()}
+function roll(){
+  if(S.card&&S.card.done){next();return}
+  if(S.rolling||S.over)return;
+  au();snapshot();S.rolling=true;render();
+  const n=1+Math.floor(Math.random()*6);setDie(n,true);
+  let k=0;const spin=setInterval(()=>{SFX.click();if(++k>=9)clearInterval(spin)},100);
+  setTimeout(()=>move(n),reduce()?0:1250);
+}
+function move(n){const t=team();let steps=0,passed=false;
+  const step=()=>{t.pos=(t.pos+1)%RING.length;if(t.pos===0)passed=true;steps++;renderBoard();SFX.step();
+    if(steps<n)setTimeout(step,reduce()?0:260);else setTimeout(()=>land(passed),reduce()?0:300)};
+  step();
+}
+function land(passed){const t=team();S.rolling=false;const k=RING[t.pos];S.cid=(S.cid||0)+1;
+  let pre="";if(passed&&k!=="dep"){const g=t.clients*10;t.money+=g;pre=`Passage au Départ : +${g} €. `}
+  if(k==="dep"){const g=t.clients*10;S.card={id:S.cid,k:"dep",msg:`Pile sur le Départ ! Vos ${t.clients} clients rapportent ${g} €.`};apply({m:g});return}
+  const big=k==="salon"||k==="majeure",kk=k==="salon"?"defi":k==="majeure"?"crise":k;
+  S.card={id:S.cid,k:kk,big,mult:big?2:1,pre};
+  const dk=kk==="crise"?$("dkC"):(kk==="alea"||kk==="res")?$("dkI"):null;if(dk){dk.classList.remove("deal");void dk.offsetWidth;dk.classList.add("deal")}
+  if(kk==="quiz"||kk==="prix"){S.card.i=draw(kk);S.card.order=shuffle(4)}
+  else if(kk==="crise"){const i=draw("crise");Object.assign(S.card,{i,text:pre+fill(CRISES[i].t,t),secs:60,left:60})}
+  else if(kk==="defi"){const i=draw("defi");Object.assign(S.card,{i,text:pre+fill(DEFIS[i].t,t),secs:DEFIS[i].s,left:DEFIS[i].s})}
+  else if(kk==="alea"||kk==="res"){const L=kk==="alea"?ALEAS:BONUS,i=draw(kk);S.card.text=pre+fill(L[i].t,t);apply(L[i].e);return}
+  SFX.card();save();render();
+}
+function next(){stopTimer();S.card=null;S.cur++;if(S.cur>=S.teams.length){S.cur=0;S.round++}
+  if(S.round>S.maxRounds){S.over=true;S.round=S.maxRounds;save();render();showEnd();return}
+  save();render();splash();SFX.card()}
+
+/* setup */
+let draft=[];
+function renderSetup(){$("tList").innerHTML=draft.map((d,i)=>`<div class="trow">${capH({color:COLORS[i]},i)}
+  <input id="tn${i}" aria-label="Nom du binôme ${i+1}" value="${esc(d.name)}" placeholder="Prénoms du binôme">
+  <input id="td${i}" class="dk" aria-label="Boisson du binôme ${i+1}" value="${esc(d.drink)}" placeholder="Nom de la boisson">
+  <button type="button" data-x="${i}" aria-label="Retirer ce binôme" ${draft.length<=2?"disabled":""}>×</button></div>`).join("");
+  draft.forEach((d,i)=>{$("tn"+i).oninput=e=>d.name=e.target.value;$("td"+i).oninput=e=>d.drink=e.target.value});
+  $("tList").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{draft.splice(+b.dataset.x,1);renderSetup()});
+  $("bAdd").disabled=draft.length>=8}
+function openSetup(){draft=S?S.teams.map(t=>({name:t.name,drink:t.drink})):[1,2,3,4,5,6].map(i=>({name:"Binôme "+i,drink:""}));renderSetup();$("ovSetup").classList.remove("hidden")}
+$("bAdd").onclick=()=>{if(draft.length<8){draft.push({name:"Binôme "+(draft.length+1),drink:""});renderSetup()}};
+$("bStart").onclick=()=>{stopTimer();au();
+  S={teams:draft.map((d,i)=>({name:d.name.trim()||"Binôme "+(i+1),drink:d.drink.trim(),color:COLORS[i],money:500,clients:5,rep:50,pos:0})),
+     cur:0,round:1,maxRounds:+$("selRounds").value,card:null,decks:{},over:false,cid:0};
+  hist=[];prevV=null;setDie(1);save();$("ovSetup").classList.add("hidden");render();SFX.win();splash()};
+
+/* end */
+function confetti(){if(reduce())return;const box=$("confetti");const cols=["#ffd23f","#ff2e7e","#2f6bff","#00a896","#8b3dff","#ff7a00","#fff"];
+  box.innerHTML=[...Array(110)].map(()=>`<i style="left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${2.2+Math.random()*2.5}s;animation-delay:${Math.random()*1.2}s;transform:rotate(${Math.random()*360}deg)"></i>`).join("");
+  setTimeout(()=>box.innerHTML="",6000)}
+function showEnd(){const L=S.teams.map((t,i)=>({t,i})).sort((a,b)=>score(b.t)-score(a.t));
+  const pc=(o,r)=>o?`<div class="pc p${r}">${capH(o.t,o.i)}<b>${esc(o.t.name)}</b><small>${esc(bName(o.t))}</small><div class="step"><span>${r}</span><em>${score(o.t)} pts</em></div></div>`:"<div></div>";
+  $("podium").innerHTML=pc(L[1],2)+pc(L[0],1)+pc(L[2],3);
+  $("rest").innerHTML=L.slice(3).map((o,j)=>`<div>${capH(o.t,o.i)}<span>${j+4}. ${esc(o.t.name)} – ${esc(bName(o.t))}</span><span>${score(o.t)} pts</span></div>`).join("")+
+    `<p style="font-size:14px;font-weight:800">Score = argent + 20 par client + 5 par point de réputation.</p>`;
+  $("ovEnd").classList.remove("hidden");confetti();SFX.fan()}
+
+/* header */
+$("bRoll").onclick=roll;
+$("bSound").onclick=()=>{muted=!muted;try{localStorage.setItem(KEY+"-mute",muted?"1":"0")}catch(e){}setSoundLabel();if(!muted)SFX.neutral()};
+$("bUndo").onclick=()=>{if(!hist.length)return;stopTimer();S=JSON.parse(hist.pop());S.rolling=false;save();render()};
+$("bRules").onclick=()=>$("ovRules").classList.remove("hidden");
+$("bRulesOk").onclick=()=>$("ovRules").classList.add("hidden");
+$("legend").innerHTML=Object.entries(TYPES).filter(([k,v])=>!v.coin).map(([k,v])=>`<span style="--tc:${v.c}">${svg(k)}${v.n}</span>`).join("");
+$("bEnd").onclick=()=>{stopTimer();if(S.card&&!S.card.done)S.card=null;S.over=true;save();render();showEnd()};
+$("bResume").onclick=()=>$("ovEnd").classList.add("hidden");
+let armed=0;
+$("bNew").onclick=e=>{const b=e.currentTarget;if(Date.now()-armed<3000){armed=0;b.textContent="Nouvelle partie";openSetup()}else{armed=Date.now();b.textContent="Cliquer encore pour confirmer";setTimeout(()=>b.textContent="Nouvelle partie",3000)}};
+$("bNew2").onclick=()=>{$("ovEnd").classList.add("hidden");openSetup()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")["ovRules","ovEnd"].forEach(id=>$(id).classList.add("hidden"))});
+
+function start(d){
+  const saved=d&&d.S?d:load();
+  if(saved){S=saved.S;hist=saved.hist||[];S.rolling=false;S.teams.forEach((t,i)=>t.color=t.color||COLORS[i])}
+  else S={teams:[1,2,3,4,5,6].map(i=>({name:"Binôme "+i,drink:"",color:COLORS[i-1],money:500,clients:5,rep:50,pos:0})),cur:0,round:1,maxRounds:8,card:null,decks:{},over:false,cid:0};
+  if(S.card&&S.card.id==null)S.card.id="old";
+  setSoundLabel();setDie(1);render();
+  if(!saved)openSetup();
+}
+window.claude?.hot?.snapshot?.(()=>({S,hist}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
